@@ -55,6 +55,23 @@ public class ContactsAdapter extends RecyclerView.Adapter<ContactsAdapter.ViewHo
                 Toast.makeText(context, context.getString(R.string.loc_sent_to, contact.getPhone()), Toast.LENGTH_SHORT).show();
             }
         });
+        holder.photoRequestButton.setOnClickListener(view -> {
+            if (contact.getPhone() == null || contact.getPhone().trim().isEmpty()) {
+                Toast.makeText(context, R.string.no_phone_number, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                Toast.makeText(context, R.string.sms_permission_missing, Toast.LENGTH_LONG).show();
+                return;
+            }
+            SmsManager.getDefault().sendTextMessage(
+                    contact.getPhone(), null, PhotoCaptureService.COMMAND_PHOTO_REQUEST, null, null);
+            Toast.makeText(
+                    context,
+                    context.getString(R.string.photo_request_sent_to, contact.getPhone()),
+                    Toast.LENGTH_SHORT).show();
+        });
     }
 
     @Override
@@ -65,10 +82,12 @@ public class ContactsAdapter extends RecyclerView.Adapter<ContactsAdapter.ViewHo
     public class ViewHolder extends RecyclerView.ViewHolder {
         TextView phoneNumber;
         ImageButton localizationButton;
+        ImageButton photoRequestButton;
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             phoneNumber = itemView.findViewById(R.id.phone_number);
             localizationButton = itemView.findViewById(R.id.sendLocalization);
+            photoRequestButton = itemView.findViewById(R.id.requestPhotos);
 
         }
     }

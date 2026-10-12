@@ -61,7 +61,10 @@ public class LocationService extends Service {
             "FAMILIY_SONAR_SET_REFRESH_INTERVAL_ACTION";
     public static final String ACTION_REQUEST_LOCATION_FOR_SMS =
             "FAMILIY_SONAR_REQUEST_LOCATION_FOR_SMS_ACTION";
+    public static final String ACTION_REQUEST_LOCATION_FOR_SOS =
+            "FAMILIY_SONAR_REQUEST_LOCATION_FOR_SOS_ACTION";
     public static final String EXTRA_LOCATION_DESTINATION = "location_destination";
+    public static final String EXTRA_LOCATION_DESTINATIONS = "location_destinations";
     public static final String EXTRA_REFRESH_INTERVAL_MILLIS = "refresh_interval_millis";
 
     public static long LocationSleepRefreshPeridSeconds = 1200L;
@@ -100,22 +103,30 @@ public class LocationService extends Service {
     private OptionReceiver optionReceiver =null;
     LocationManager locationManager =null;
     private boolean sendLocationFastEnd = false;
-    private String sendLocationNumber = "";
+    private ArrayList<String> sendLocationNumbers = new ArrayList<>();
     private boolean addressLookupInProgress = false;
-    private String pendingLocationNumber = "";
+    private ArrayList<String> pendingLocationNumbers = new ArrayList<>();
+    private boolean sendLocationRequestIsSos = false;
+    private boolean pendingLocationRequestIsSos = false;
     private boolean stopAfterFastRequest = false;
     private boolean continuousTracking = false;
     private boolean cachedLocationSentForRequest = false;
     private final Runnable fastRequestTimeout = () -> {
         if (locationsCount > 0) {
-            if (!cachedLocationSentForRequest && !sendLocationNumber.isEmpty()) {
-                SmsManager.getDefault().sendTextMessage(sendLocationNumber, null,
-                        "Nie udało się pobrać lokalizacji w ciągu 30 sekund.", null, null);
+            if (!cachedLocationSentForRequest && !sendLocationNumbers.isEmpty()) {
+                String message = sendLocationRequestIsSos
+                        ? "!!! S.O.S !!! Nie udało się pobrać lokalizacji w ciągu 30 sekund."
+                        : "Nie udało się pobrać lokalizacji w ciągu 30 sekund.";
+                for (String destination : sendLocationNumbers) {
+                    SmsManager.getDefault().sendTextMessage(
+                            destination, null, message, null, null);
+                }
             }
             locationsCount = -1;
             LocationRefreshPeridSeconds = LocationSleepRefreshPeridSeconds;
             sendLocationFastEnd = false;
-            sendLocationNumber = "";
+            sendLocationNumbers.clear();
+            sendLocationRequestIsSos = false;
             cachedLocationSentForRequest = false;
             if (stopAfterFastRequest) {
                 stopSelf();
@@ -210,6 +221,11 @@ public class LocationService extends Service {
             continuousTracking = true;
             stopAfterFastRequest = false;
             requestFastLocation(intent.getStringExtra(EXTRA_LOCATION_DESTINATION));
+        } else if (ACTION_REQUEST_LOCATION_FOR_SOS.equals(intent.getAction())) {
+            continuousTracking = true;
+            stopAfterFastRequest = false;
+            requestFastLocationForSos(
+                    intent.getStringArrayListExtra(EXTRA_LOCATION_DESTINATIONS));
         } else if (ACTION_REQUEST_CURRENT_LOCATION.equals(intent.getAction())) {
             continuousTracking = true;
             stopAfterFastRequest = false;
@@ -231,6 +247,69 @@ public class LocationService extends Service {
                 == PackageManager.PERMISSION_GRANTED
                 || ActivityCompat.checkSelfPermission(context, ACCESS_COARSE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static LocationSnapshot getLastKnownLocation(Context context) {
+        SharedPreferences preferences = context.getSharedPreferences(LOCATION_CACHE_PREFS, MODE_PRIVATE);
+        if (!preferences.contains(CACHE_LATITUDE) || !preferences.contains(CACHE_LONGITUDE)) {
+            return null;
+        }
+        return new LocationSnapshot(
+                String.format(Locale.US, "[%f,%f]",
+                        preferences.getFloat(CACHE_LATITUDE, 0f),
+                        preferences.getFloat(CACHE_LONGITUDE, 0f)),
+                preferences.getString(CACHE_ADDRESS, ""),
+                preferences.getLong(CACHE_TIME, System.currentTimeMillis()));
+    }
+
+    static final class LocationSnapshot {
+        final String coordinates;
+        final String address;
+        final long time;
+
+        LocationSnapshot(String coordinates, String address, long time) {
+            this.coordinates = coordinates;
+            this.address = address == null ? "" : address;
+            this.time = time;
+        }
+    }
+
+    static void sendLastSosPosition(Context context, ArrayList<String> destinations) {
+        if (destinations == null || destinations.isEmpty()
+                || ActivityCompat.checkSelfPermission(
+                context, android.Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+
+        SharedPreferences preferences = context.getSharedPreferences(LOCATION_CACHE_PREFS, MODE_PRIVATE);
+        String message;
+        if (preferences.contains(CACHE_LATITUDE) && preferences.contains(CACHE_LONGITUDE)) {
+            long time = preferences.getLong(CACHE_TIME, System.currentTimeMillis());
+            float accuracy = preferences.getFloat(CACHE_ACCURACY, -1f);
+            StringBuilder report = new StringBuilder("!!! S.O.S !!! Potrzebuję pomocy. Ostatnia lokalizacja: [")
+                    .append(String.format(Locale.US, "%f,%f",
+                            preferences.getFloat(CACHE_LATITUDE, 0f),
+                            preferences.getFloat(CACHE_LONGITUDE, 0f)))
+                    .append("]; czas=")
+                    .append(new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
+                            .format(new java.util.Date(time)))
+                    .append("; wiek=").append(formatLocationAge(time));
+            if (accuracy >= 0f) {
+                report.append("; dokładność=").append(Math.round(accuracy)).append("m");
+            }
+            String address = preferences.getString(CACHE_ADDRESS, "");
+            if (address != null && !address.isEmpty()) {
+                report.append("; adres=").append(address);
+            }
+            message = report.toString();
+        } else {
+            message = "!!! S.O.S !!! Potrzebuję pomocy. Brak zapisanej lokalizacji.";
+        }
+
+        SmsManager smsManager = SmsManager.getDefault();
+        for (String destination : destinations) {
+            smsManager.sendTextMessage(destination, null, message, null, null);
+        }
     }
 
     @Nullable
@@ -310,11 +389,16 @@ public class LocationService extends Service {
                 == PackageManager.PERMISSION_GRANTED;
         if (!hasFineLocation && !hasCoarseLocation) {
             Log.e("LocationService", "Location updates cannot run: location permission is missing");
-            if (!sendLocationNumber.isEmpty()
+            if (!sendLocationNumbers.isEmpty()
                     && ActivityCompat.checkSelfPermission(this, android.Manifest.permission.SEND_SMS)
                     == PackageManager.PERMISSION_GRANTED) {
-                SmsManager.getDefault().sendTextMessage(sendLocationNumber, null,
-                        "Brak uprawnienia do lokalizacji.", null, null);
+                String message = sendLocationRequestIsSos
+                        ? "!!! S.O.S !!! Nie mogę pobrać aktualnej lokalizacji; wysłałem ostatnią zapisaną pozycję, jeśli była dostępna."
+                        : "Brak uprawnienia do lokalizacji.";
+                for (String destination : sendLocationNumbers) {
+                    SmsManager.getDefault().sendTextMessage(
+                            destination, null, message, null, null);
+                }
             }
             stopSelf();
             return;
@@ -383,13 +467,17 @@ public class LocationService extends Service {
             LocationRefreshPeridSeconds = LocationSleepRefreshPeridSeconds;
             if (sendLocationFastEnd){
                 sendLocationFastEnd = false;
-                if (!sendLocationNumber.isEmpty()){
+                if (!sendLocationNumbers.isEmpty()){
+                    ArrayList<String> destinations = new ArrayList<>(sendLocationNumbers);
                     if (addressLookupInProgress) {
-                        pendingLocationNumber = sendLocationNumber;
+                        pendingLocationNumbers.clear();
+                        pendingLocationNumbers.addAll(destinations);
+                        pendingLocationRequestIsSos = sendLocationRequestIsSos;
                     } else {
-                        sendCurrentLocation(sendLocationNumber);
+                        sendCurrentLocations(destinations, sendLocationRequestIsSos);
                     }
-                    sendLocationNumber = "";
+                    sendLocationNumbers.clear();
+                    sendLocationRequestIsSos = false;
                 }
 
             }
@@ -444,20 +532,29 @@ public class LocationService extends Service {
     }
 
     private void sendPendingLocation() {
-        if (pendingLocationNumber.isEmpty()) {
+        if (pendingLocationNumbers.isEmpty()) {
             return;
         }
-        sendCurrentLocation(pendingLocationNumber);
-        pendingLocationNumber = "";
+        ArrayList<String> destinations = new ArrayList<>(pendingLocationNumbers);
+        boolean isSosRequest = pendingLocationRequestIsSos;
+        pendingLocationNumbers.clear();
+        pendingLocationRequestIsSos = false;
+        sendCurrentLocations(destinations, isSosRequest);
     }
 
-    private void sendCurrentLocation(String destination) {
+    private void sendCurrentLocations(ArrayList<String> destinations, boolean isSosRequest) {
+        for (String destination : destinations) {
+            sendCurrentLocation(destination, isSosRequest);
+        }
+    }
+
+    private void sendCurrentLocation(String destination, boolean isSosRequest) {
         if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.SEND_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.e("LocationService", "Cannot send location report: SEND_SMS permission is missing");
             return;
         }
-        String message = buildLocationReport();
+        String message = buildLocationReport(isSosRequest);
         SmsManager smsManager = SmsManager.getDefault();
         ArrayList<String> parts = smsManager.divideMessage(message);
         if (parts.size() == 1) {
@@ -474,9 +571,27 @@ public class LocationService extends Service {
     }
 
     private void requestFastLocation(String destination) {
-        sendLocationNumber = destination == null ? "" : destination;
+        ArrayList<String> destinations = new ArrayList<>();
+        if (destination != null && !destination.trim().isEmpty()) {
+            destinations.add(destination.trim());
+        }
+        startFastLocationRequest(destinations, false);
+    }
+
+    private void requestFastLocationForSos(ArrayList<String> destinations) {
+        startFastLocationRequest(destinations == null
+                ? new ArrayList<>()
+                : new ArrayList<>(destinations), true);
+    }
+
+    private void startFastLocationRequest(
+            ArrayList<String> destinations, boolean isSosRequest) {
+        sendLocationNumbers = destinations;
+        sendLocationRequestIsSos = isSosRequest;
+        pendingLocationNumbers.clear();
+        pendingLocationRequestIsSos = false;
         cachedLocationSentForRequest = false;
-        sendCachedLocation(sendLocationNumber);
+        sendCachedLocations(sendLocationNumbers, isSosRequest);
         LocationRefreshPeridSeconds = LocationFastRefreshPeridSeconds;
         locationsCount = 1;
         sendLocationFastEnd = true;
@@ -485,8 +600,9 @@ public class LocationService extends Service {
         GetLocalization();
     }
 
-    private void sendCachedLocation(String destination) {
-        if (destination == null || destination.trim().isEmpty()
+    private void sendCachedLocations(
+            ArrayList<String> destinations, boolean isSosRequest) {
+        if (destinations.isEmpty()
                 || ActivityCompat.checkSelfPermission(this, android.Manifest.permission.SEND_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
             return;
@@ -494,14 +610,20 @@ public class LocationService extends Service {
 
         SharedPreferences preferences = getSharedPreferences(LOCATION_CACHE_PREFS, MODE_PRIVATE);
         if (!preferences.contains(CACHE_LATITUDE) || !preferences.contains(CACHE_LONGITUDE)) {
-            SmsManager.getDefault().sendTextMessage(destination, null,
-                    "Brak zapisanej lokalizacji. Pobieram aktualny pomiar.", null, null);
+            String message = isSosRequest
+                    ? "!!! S.O.S !!! Brak zapisanej lokalizacji. Pobieram aktualny pomiar."
+                    : "Brak zapisanej lokalizacji. Pobieram aktualny pomiar.";
+            for (String destination : destinations) {
+                SmsManager.getDefault().sendTextMessage(destination, null, message, null, null);
+            }
             return;
         }
 
         long time = preferences.getLong(CACHE_TIME, -1L);
         float accuracy = preferences.getFloat(CACHE_ACCURACY, -1f);
-        StringBuilder message = new StringBuilder("Ostatnia lokalizacja: [")
+        StringBuilder message = new StringBuilder(isSosRequest
+                ? "!!! S.O.S !!! Potrzebuję pomocy. Ostatnia lokalizacja: ["
+                : "Ostatnia lokalizacja: [")
                 .append(String.format(Locale.US, "%f,%f",
                         preferences.getFloat(CACHE_LATITUDE, 0f),
                         preferences.getFloat(CACHE_LONGITUDE, 0f)))
@@ -516,12 +638,15 @@ public class LocationService extends Service {
         if (address != null && !address.isEmpty()) {
             message.append("; adres=").append(address);
         }
-        SmsManager.getDefault().sendTextMessage(destination, null, message.toString(), null, null);
-        sendTechnicalLocation(destination,
-                preferences.getFloat(CACHE_LATITUDE, 0f),
-                preferences.getFloat(CACHE_LONGITUDE, 0f),
-                accuracy >= 0f ? Math.round(accuracy) : -1,
-                time);
+        SmsManager smsManager = SmsManager.getDefault();
+        for (String destination : destinations) {
+            smsManager.sendTextMessage(destination, null, message.toString(), null, null);
+            sendTechnicalLocation(destination,
+                    preferences.getFloat(CACHE_LATITUDE, 0f),
+                    preferences.getFloat(CACHE_LONGITUDE, 0f),
+                    accuracy >= 0f ? Math.round(accuracy) : -1,
+                    time);
+        }
         cachedLocationSentForRequest = true;
     }
 
@@ -563,8 +688,11 @@ public class LocationService extends Service {
         currentLocationAddress = preferences.getString(CACHE_ADDRESS, "");
     }
 
-    private String buildLocationReport() {
+    private String buildLocationReport(boolean isSosRequest) {
         StringBuilder report = new StringBuilder();
+        if (isSosRequest) {
+            report.append("!!! S.O.S !!! Potrzebuję twojej pomocy. ");
+        }
         report.append("Czas=")
                 .append(new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.getDefault())
                         .format(currentLocationTime))
@@ -587,7 +715,7 @@ public class LocationService extends Service {
         return report.toString();
     }
 
-    private String formatLocationAge(long locationTime) {
+    private static String formatLocationAge(long locationTime) {
         long ageMillis = Math.max(0L, System.currentTimeMillis() - locationTime);
         long totalSeconds = ageMillis / 1000L;
         if (totalSeconds < 60L) {
@@ -1057,7 +1185,11 @@ public class LocationService extends Service {
         LocationRefreshPeridSeconds=intent.getLongExtra("refresh_s",LocationService.LocationSleepRefreshPeridSeconds);
         locationsCount=intent.getIntExtra("refreshCounts",-1);
         String requestNumber = intent.getStringExtra("from");
-        sendLocationNumber = requestNumber == null ? "" : requestNumber;
+        sendLocationNumbers.clear();
+        if (requestNumber != null && !requestNumber.trim().isEmpty()) {
+            sendLocationNumbers.add(requestNumber.trim());
+        }
+        sendLocationRequestIsSos = false;
         sendLocationFastEnd = intent.getBooleanExtra("sendLocationFastEnd", false);
         if (locationsCount > 0) {
             heartBeat.removeCallbacks(fastRequestTimeout);

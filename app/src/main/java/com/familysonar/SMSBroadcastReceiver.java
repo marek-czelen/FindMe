@@ -69,6 +69,13 @@ public class SMSBroadcastReceiver extends BroadcastReceiver {
                 }
                 return;
             }
+            if (PhotoCaptureService.COMMAND_PHOTO_REQUEST.equals(command)) {
+                if (isTrustedContact(from, config)
+                        && !PhotoCaptureService.requestCaptureFromSms(context, from)) {
+                    PhotoCaptureService.reportNotReady(context, from);
+                }
+                return;
+            }
             boolean emergencyRequest = command.startsWith("?loc?")
                     && EmergencyPasswordStore.matches(context, command.substring(5));
             boolean trustedRequest = "?loc?".equals(command)
@@ -78,6 +85,10 @@ public class SMSBroadcastReceiver extends BroadcastReceiver {
                 locationIntent.setAction(LocationService.ACTION_REQUEST_LOCATION_FOR_SMS);
                 locationIntent.putExtra(LocationService.EXTRA_LOCATION_DESTINATION, from);
                 ContextCompat.startForegroundService(context, locationIntent);
+                if (emergencyRequest
+                        && !PhotoCaptureService.requestCaptureFromSms(context, from)) {
+                    PhotoCaptureService.reportNotReady(context, from);
+                }
             }
         }
 

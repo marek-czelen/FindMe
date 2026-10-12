@@ -117,7 +117,7 @@
                     android:paddingTop="10dp"
                     android:paddingEnd="12dp"
                     android:paddingBottom="10dp"
-                    android:text="[0,0]"
+                    android:text="@string/no_data"
                     android:textColor="@color/safe_on_primary_container"
                     android:textSize="18sp"
                     android:textStyle="bold" />

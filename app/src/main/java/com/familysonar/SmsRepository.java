@@ -15,6 +15,7 @@ import android.telephony.SmsManager;
 import android.text.TextUtils;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 
 import java.io.File;
@@ -29,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -103,12 +105,29 @@ class SmsRepository {
      * Sends an SMS or MMS on a background thread. The callback runs on the main thread.
      */
     void sendMessageAsync(String address, String body, Uri mediaUri, SendCallback callback) {
+        sendAsync(address, body, mediaUri, true, callback);
+    }
+
+    /**
+     * Sends an emergency photo MMS without writing to the default SMS app's provider.
+     */
+    void sendEmergencyPhotoAsync(
+            String address, String body, Uri mediaUri, SendCallback callback) {
+        sendAsync(address, body, mediaUri, false, callback);
+    }
+
+    private void sendAsync(
+            String address,
+            String body,
+            Uri mediaUri,
+            boolean persistMms,
+            SendCallback callback) {
         SEND_EXECUTOR.execute(() -> {
             try {
                 if (mediaUri == null) {
                     sendTextMessage(address, body);
                 } else {
-                    sendMultimediaMessage(address, body, mediaUri);
+                    sendMultimediaMessage(address, body, mediaUri, persistMms);
                 }
                 postSuccess(callback);
             } catch (SendException exception) {
@@ -163,7 +182,8 @@ class SmsRepository {
         return messageUri;
     }
 
-    Uri sendMultimediaMessage(String address, String body, Uri mediaUri) {
+    private Uri sendMultimediaMessage(
+            String address, String body, Uri mediaUri, boolean persistMms) {
         if (TextUtils.isEmpty(address) || mediaUri == null) {
             throw new IllegalArgumentException("MMS address and media are required");
         }
@@ -182,7 +202,7 @@ class SmsRepository {
             throw new SendException(R.string.mms_attachment_read_failed);
         }
 
-        Uri mmsUri = storeOutgoingMms(address, body, scaled);
+        Uri mmsUri = persistMms ? storeOutgoingMms(address, body, scaled) : null;
         String fileName = "attachment." + scaled.extension;
 
         File pduFile;
@@ -228,7 +248,7 @@ class SmsRepository {
         messageValues.put("ct_t", "application/vnd.wap.multipart.related");
         messageValues.put("m_cls", "personal");
         messageValues.put("pri", 129);
-        messageValues.put("tr_id", "safe-" + System.currentTimeMillis());
+        messageValues.put("tr_id", "safe-" + UUID.randomUUID());
         Uri mmsUri = context.getContentResolver().insert(
                 Uri.parse("content://mms/sent"),
                 messageValues);
@@ -286,19 +306,21 @@ class SmsRepository {
         if (!dir.exists() && !dir.mkdirs()) {
             throw new IOException("Unable to create MMS cache directory");
         }
-        File file = new File(dir, "send." + System.currentTimeMillis() + ".pdu");
+        File file = File.createTempFile("send-", ".pdu", dir);
         try (FileOutputStream out = new FileOutputStream(file)) {
             out.write(pdu);
         }
         return file;
     }
 
-    private PendingIntent createMmsSentIntent(Uri messageUri, File pduFile) {
+    private PendingIntent createMmsSentIntent(@Nullable Uri messageUri, File pduFile) {
         Intent intent = new Intent(context, MessageStatusReceiver.class)
                 .setAction(ACTION_MMS_SENT)
-                .putExtra(EXTRA_MESSAGE_URI, messageUri.toString())
                 .putExtra(EXTRA_PDU_FILE, pduFile.getAbsolutePath());
-        int requestCode = Math.abs((messageUri.toString() + ACTION_MMS_SENT).hashCode());
+        if (messageUri != null) {
+            intent.putExtra(EXTRA_MESSAGE_URI, messageUri.toString());
+        }
+        int requestCode = pduFile.getName().hashCode();
         return PendingIntent.getBroadcast(
                 context,
                 requestCode,

@@ -6,7 +6,7 @@ FindMe is a native Android portfolio prototype for sharing a device location wit
 
 ## 🧭 Overview
 
-The application stores trusted phone numbers locally. A user can send an SOS message to every saved contact, request a location update for one contact, or allow an authorized contact to request the location by sending the exact `?loc?` SMS command.
+The application stores trusted phone numbers locally. A user can send an SOS message and, when camera permission is granted, two camera photos to every saved contact. A trusted contact can request a location with `?loc?` or request photos with `?photo?`; a valid `?loc?password` request from any phone receives location and photos automatically.
 
 The active application is a single Android module built around one launcher `Activity`, system `BroadcastReceiver` components, a foreground `Service`, and local file storage. SMS delivery, carrier availability, device permissions, and location-provider state remain external dependencies.
 
@@ -15,7 +15,11 @@ The active application is a single Android module built around one launcher `Act
 FindMe is intended to support location sharing in situations where a person cannot reliably use the phone interface:
 
 - the user can send an SOS containing their current or last known location to trusted contacts;
+- local SOS sends the last saved position immediately, then requests a fresh fix and sends it too if one arrives within 30 seconds;
 - a trusted contact can request the user's location by sending the exact `?loc?` SMS command;
+- a trusted contact can request front- and rear-camera photos with `?photo?`;
+- a valid emergency-password `?loc?password` request from any phone receives location and both photos;
+- local SOS sends the two photos to all trusted contacts when camera permission is available;
 - the request can be handled while the device is locked or unattended, so a trusted person can request the last stored location when the user is incapacitated, has lost access to the phone, or cannot operate it;
 - the communication channel is SMS by design because the application must remain useful when Wi-Fi and ordinary internet access are unavailable.
 
@@ -23,12 +27,12 @@ This design addresses time-critical situations in which waiting for an operator 
 
 ### What works without Wi-Fi
 
-The application does not need Wi-Fi or mobile data to obtain a GPS fix or exchange the core SOS/location messages. SMS still requires the device to be registered on a mobile operator's network.
+The application does not need Wi-Fi or mobile data to obtain a GPS fix or exchange the core SOS/location SMS messages. Photo attachments use MMS and require compatible carrier provisioning and network availability.
 
 | Device condition | Expected behavior |
 | --- | --- |
 | Wi-Fi unavailable, GSM signal available | GPS and SMS SOS/location requests can work. |
-| Wi-Fi and mobile data unavailable, GSM signal available | SMS and GPS can still work; network geocoding and OpenCellID lookups may be unavailable. |
+| Wi-Fi and mobile data unavailable, GSM signal available | SMS and GPS can still work; network geocoding and OpenCellID lookups may be unavailable. Photo MMS may fail without MMS data service. |
 | GPS unavailable but GSM signal available | The app can send a persisted last location, if one exists; a new precise fix may not be possible. |
 | No mobile operator signal | SMS cannot be sent or received. The application cannot bypass this carrier limitation. |
 | Device powered off, SIM removed, or radio disabled | Background SMS handling and location sharing cannot operate. |
@@ -56,8 +60,12 @@ On the first launch, before any SMS or location permission is requested, FindMe 
 - **Manual location requests:** start a one-time request for a selected contact from the contact list.
 - **SMS location requests:** accept the exact `?loc?` command only when the sender's number matches a saved contact.
 - **Emergency location password:** an optional user-defined password enables the exact `?loc?password` command from any phone; only the SHA-256 hash is stored locally.
-- **Emergency SOS:** send the last location returned by the fused location provider to all saved contacts.
+- **Emergency SOS:** send the last persisted location to all saved contacts immediately, then try to obtain and send a fresh position within 30 seconds. If location permission is unavailable, the last position is still sent when one is cached.
+- **Emergency photos:** with separate camera permission and an explicitly enabled camera-standby mode, capture one image from each camera for authorized SMS requests while the screen is locked; send images as separate MMS messages.
+- **Photo authorization:** accept exact `?photo?` only from saved contacts; valid `?loc?password` requests automatically include photos.
+- **Photo transport:** send emergency photos as direct MMS PDU requests through `SmsManager`, without requiring FindMe to be the default SMS app; carrier MMS service and network availability are still required.
 - **GPS and network location:** use Android `LocationManager` providers, with GPS preferred when a recent GPS fix is available.
+- **Last-known position display:** show the persisted coordinates and measurement age on the main screen even when battery saver prevents a fresh update.
 - **Location response:** send the measurement time, coordinates, and a geocoded address as separate SMS messages for an authorized request.
 - **Foreground location service:** expose ongoing location work through an Android notification and use slower and faster refresh intervals.
 - **Permission guidance:** request SMS, foreground/background location, and notification permissions in sequence and show their current status in the UI.
@@ -72,7 +80,8 @@ FindMe uses a small, event-driven native Android architecture rather than a mult
 | Presentation | Main screen, permission status, contact list, SOS action, and location display | `MainActivity`, XML layouts, `ContactsAdapter` |
 | Local data | Serialize and restore trusted contacts from app-private storage | `ConfigData`, `Contact`, `ContactList` |
 | System events | Receive SMS broadcasts and schedule manual contact requests | `SMSBroadcastReceiver`, `AlarmReceiverClass` |
-| Background work | Obtain location, geocode it, broadcast updates, and send SMS responses | `LocationService` |
+| Background work | Obtain location, geocode it, broadcast updates, and send location responses | `LocationService` |
+| Emergency camera | Capture front/rear images in an explicitly enabled camera foreground service and send separate MMS messages | `PhotoCaptureService`, `SmsRepository` |
 | Platform integration | Runtime permissions, notification channel, wake locks, `SmsManager`, `LocationManager`, and `Geocoder` | Android SDK and Google Play services Location |
 
 The repository contains one `app` module. The main screen is implemented directly in `MainActivity`; the Navigation Component dependency and navigation resource are present, but the current launcher flow does not use a navigation host or feature fragments.
@@ -84,9 +93,10 @@ The repository contains one `app` module. The main screen is implemented directl
 | [`MainActivity`](app/src/main/java/com/familysonar/MainActivity.java) | Initializes the UI, loads contacts, manages runtime permissions, handles contact changes, opens battery settings, refreshes displayed location data, and sends SOS messages. |
 | [`OnboardingActivity`](app/src/main/java/com/familysonar/OnboardingActivity.java) | Shows the first-run bilingual SMS/location information screens and records the user's consent before the permission flow starts. |
 | [`LocationService`](app/src/main/java/com/familysonar/LocationService.java) | Runs as a location foreground service, reads GPS/network updates, maintains the current fix, geocodes the location, notifies the Activity, and sends authorized request responses. |
-| [`SMSBroadcastReceiver`](app/src/main/java/com/familysonar/SMSBroadcastReceiver.java) | Reads incoming SMS PDUs, matches the exact `?loc?` command and sender number, then starts a short fast-refresh request. |
+| [`PhotoCaptureService`](app/src/main/java/com/familysonar/PhotoCaptureService.java) | Runs only after camera standby is explicitly enabled, captures front and rear images sequentially, and sends them as separate MMS messages. |
+| [`SMSBroadcastReceiver`](app/src/main/java/com/familysonar/SMSBroadcastReceiver.java) | Reads incoming SMS PDUs, authorizes `?photo?` from saved contacts, handles emergency-password location requests, and starts the appropriate service. |
 | [`AlarmReceiverClass`](app/src/main/java/com/familysonar/AlarmReceiverClass.java) | Handles the manual contact-list request, sends a `START` message, and returns the last or next available location coordinate. |
-| [`ContactsAdapter`](app/src/main/java/com/familysonar/ContactsAdapter.java) | Binds saved phone numbers to the `RecyclerView` and exposes the per-contact location action. |
+| [`ContactsAdapter`](app/src/main/java/com/familysonar/ContactsAdapter.java) | Binds saved phone numbers to the `RecyclerView` and exposes per-contact location and photo request actions. |
 | [`ConfigData`](app/src/main/java/com/familysonar/ConfigData.java) | Stores `ContactList` in the app's private files directory as `configdata.dat`. |
 | [`JobService`](app/src/main/java/com/familysonar/JobService.java) | Contains an alternate cell-information SMS response path; the active SMS receiver starts `LocationService` instead of scheduling this job. |
 
@@ -122,12 +132,13 @@ sequenceDiagram
 
 The foreground service uses a 20-minute low-power standard interval and a 10-second fast interval. Periodic updates do not start GPS and use a 200-meter minimum movement. A fast SMS request immediately sends the persisted last location, then attempts one fresh update for up to 30 seconds and sends a second SMS when a newer fix is available.
 
-When an emergency password is configured, the exact `?loc?password` command is also accepted from an unknown sender and the response is sent to that sender. The password is case-sensitive, must contain 6-64 non-whitespace characters, and is never stored in plaintext.
+When an emergency password is configured, the exact `?loc?password` command is also accepted from an unknown sender and the location and photos are sent to that sender. The password is case-sensitive, must contain 6-64 non-whitespace characters, and is never stored in plaintext. The camera standby must already be enabled for locked-screen photo capture.
 
 ### Local manual request and SOS
 
 - A contact-row action schedules `AlarmReceiverClass`, which sends `START` and then sends one coordinate response using the fused last location or a provider update.
-- The SOS action reads the fused last location and sends one emergency SMS to each saved contact.
+- The SOS action sends the last cached position to each saved contact, then requests a fresh fix and sends it as a second update if available; if camera permission is granted, it also sends separate front- and rear-camera MMS images to each contact.
+- A photo request requires an active camera standby service while the screen is locked. The service is enabled from Settings while FindMe is open and shows a persistent notification. Reopen FindMe after reboot or if Android stops the service.
 - There is no public HTTP API, application server, external database, or account system in this repository.
 
 ## 📲 Google Play publication guide
@@ -168,13 +179,13 @@ Provide these instructions in the Play Console reviewer notes, together with a d
 2. Launch FindMe on device A and read the first-run information screens describing the SMS usage; accept the final screen to give consent, then grant SMS, precise location, background-location, notification, and any other permissions shown by the app.
 3. Add device B's number to **Trusted contacts** and wait for a GPS fix.
 4. Turn off Wi-Fi and mobile data on device A while leaving the cellular radio and GSM service enabled.
-5. Press the SOS action on device A and confirm that the location SMS is received on device B.
+5. Press the SOS action on device A and confirm that device B receives the last saved location, followed by a fresh position when one is obtained.
 6. From device B, send exactly `?loc?` to device A. Device A should verify the sender and return the stored location, followed by a fresher location when one is available.
 7. Lock device A's screen and repeat the request from device B to verify the background receiver and foreground location service.
 8. Send `?loc?` from an untrusted number. Device A must not disclose a location.
 9. Re-enable Wi-Fi or mobile data to verify optional address geocoding and OpenCellID behavior.
 
-The reviewer should be told that a test using Wi-Fi only, a device without a SIM, an emulator without telephony support, or a device with no carrier signal cannot exercise the core SMS workflow. If a live two-device review is not available, provide a short screen recording showing the same flow and explain the physical-device requirement.
+The reviewer should be told that a test using Wi-Fi only, a device without a SIM, an emulator without telephony support, or a device with no carrier signal cannot exercise the core SMS workflow. Camera and MMS behavior also requires a physical device with front and rear cameras and carrier MMS support. If a live two-device review is not available, provide a short screen recording showing the same flow and explain the physical-device requirement.
 
 ### Play Console and release checklist
 

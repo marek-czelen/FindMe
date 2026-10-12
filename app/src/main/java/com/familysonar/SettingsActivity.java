@@ -3,6 +3,7 @@ package com.familysonar;
 import static android.Manifest.permission.ACCESS_BACKGROUND_LOCATION;
 import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
 import static android.Manifest.permission.ACCESS_FINE_LOCATION;
+import static android.Manifest.permission.CAMERA;
 import static android.Manifest.permission.FOREGROUND_SERVICE;
 import static android.Manifest.permission.FOREGROUND_SERVICE_LOCATION;
 import static android.Manifest.permission.INTERNET;
@@ -55,6 +56,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -110,6 +112,9 @@ public class SettingsActivity extends AppCompatActivity {
         private PermissionRequest currentPermissionRequest;
         private boolean backgroundLocationSettingsOpened = false;
         private boolean smsRoleRequestInProgress = false;
+        private SwitchCompat photoCameraSwitch;
+        private boolean pendingCameraArm;
+        private boolean updatingCameraSwitch;
 
     private final ActivityResultLauncher<Intent> contactPickerLauncher =
             registerForActivityResult(
@@ -137,6 +142,21 @@ public class SettingsActivity extends AppCompatActivity {
                             PermissionInfo(false);
                         }
                     });
+
+    private final ActivityResultLauncher<String> cameraPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!pendingCameraArm) {
+                    return;
+                }
+                pendingCameraArm = false;
+                if (granted && PhotoCaptureService.arm(this)) {
+                    setPhotoCameraSwitchChecked(true);
+                    Toast.makeText(this, R.string.photo_camera_enabled, Toast.LENGTH_LONG).show();
+                } else {
+                    setPhotoCameraSwitchChecked(false);
+                    Toast.makeText(this, R.string.photo_camera_permission_missing, Toast.LENGTH_LONG).show();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -190,6 +210,7 @@ public class SettingsActivity extends AppCompatActivity {
         //sprawdzenie warunków działania aplikacji
         BatteryOptymalizationOptions();
         setupEmergencyPassword();
+        setupPhotoCapture();
 
     }
 
@@ -338,6 +359,53 @@ public class SettingsActivity extends AppCompatActivity {
             statusView.setText(R.string.emergency_password_not_set);
             statusView.setTextColor(ContextCompat.getColor(this, R.color.safe_muted));
         }
+    }
+
+    private void setupPhotoCapture() {
+        photoCameraSwitch = findViewById(R.id.photoCameraSwitch);
+        boolean hasCameraPermission = ContextCompat.checkSelfPermission(this, CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean hasNotificationPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean enabled = PhotoCaptureService.isArmed(this)
+                && hasCameraPermission
+                && hasNotificationPermission;
+        setPhotoCameraSwitchChecked(enabled);
+        if (enabled) {
+            PhotoCaptureService.resumeArmed(this);
+        } else if (PhotoCaptureService.isArmed(this)) {
+            PhotoCaptureService.disarm(this);
+        }
+
+        photoCameraSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (updatingCameraSwitch) {
+                return;
+            }
+            if (!checked) {
+                PhotoCaptureService.disarm(this);
+                return;
+            }
+            if (ContextCompat.checkSelfPermission(this, CAMERA)
+                    != PackageManager.PERMISSION_GRANTED) {
+                pendingCameraArm = true;
+                setPhotoCameraSwitchChecked(false);
+                cameraPermissionLauncher.launch(CAMERA);
+                return;
+            }
+            if (!PhotoCaptureService.arm(this)) {
+                setPhotoCameraSwitchChecked(false);
+                Toast.makeText(this, R.string.photo_camera_start_failed, Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, R.string.photo_camera_enabled, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void setPhotoCameraSwitchChecked(boolean checked) {
+        updatingCameraSwitch = true;
+        photoCameraSwitch.setChecked(checked);
+        updatingCameraSwitch = false;
     }
 
     private boolean checkPermission() {

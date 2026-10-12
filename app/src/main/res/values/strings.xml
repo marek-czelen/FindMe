@@ -21,11 +21,11 @@
     <string name="onboarding_sms_when_body">• When you press SOS, FindMe sends your location by SMS to every trusted contact.\n• When you request a contact\'s location, FindMe sends a \"?loc?\" command by SMS.\n• When a trusted contact sends the exact \"?loc?\" command to you, FindMe receives that SMS in the background and replies with your location.\n• Standard SMS charges from your carrier may apply.</string>
 
     <string name="onboarding_emergency_title">Help when you can\'t reach your phone</string>
-    <string name="onboarding_emergency_body">If you are incapacitated, unconscious, or cannot use your phone, a trusted contact can request your last known location by sending an SMS.\n\nTo answer these requests while the screen is locked, FindMe needs background location access and runs a foreground service with a visible notification. This lets a trusted person locate you quickly instead of waiting for a slow external procedure.</string>
+    <string name="onboarding_emergency_body">If you are incapacitated, unconscious, or cannot use your phone, a trusted contact can request your last known location by sending an SMS.\n\nTo answer these requests while the screen is locked, FindMe needs background location access and runs a foreground service with a visible notification. You can separately enable emergency photo capture in Settings; it requires camera permission and its own persistent notification.</string>
 
     <string name="onboarding_privacy_title">Your data and important limits</string>
-    <string name="onboarding_privacy_body">• Trusted contacts and settings are stored only on this device. FindMe has no account and no server.\n• Your location is sent by SMS only to trusted contacts, or, if you set an emergency password, to the sender of a valid request.\n• SMS is not encrypted and delivery depends on your carrier.\n• FindMe needs a mobile (GSM) signal and cannot locate a phone that is switched off.\n• FindMe is a safety aid and does not replace emergency services.</string>
-    <string name="onboarding_consent_note">By continuing, you agree that FindMe may send and receive SMS and use your location to provide these safety features.</string>
+    <string name="onboarding_privacy_body">• Trusted contacts and settings are stored only on this device. FindMe has no account and no server.\n• Your location is sent by SMS only to trusted contacts, or, if you set an emergency password, to the sender of a valid request.\n• If you enable emergency photo capture, authorized requests can take and send one photo from each camera. Camera standby is shown by a persistent notification; photos are sent as MMS and delivery depends on your carrier.\n• SMS is not encrypted and delivery depends on your carrier.\n• FindMe needs a mobile (GSM) signal and cannot locate a phone that is switched off.\n• FindMe is a safety aid and does not replace emergency services.</string>
+    <string name="onboarding_consent_note">By continuing, you agree that FindMe may send and receive SMS and use your location to provide these safety features. Emergency photo capture is separately enabled in Settings.</string>
 
     <!-- Screen headers and descriptions -->
     <string name="main_subtitle">Emergency phone &amp; person location</string>
@@ -35,6 +35,7 @@
     <!-- Location card -->
     <string name="last_measurement">LAST MEASUREMENT</string>
     <string name="no_data">no data</string>
+    <string name="location_age_seconds">%1$d s ago</string>
     <string name="address_placeholder">The address will appear once the location is available</string>
 
     <!-- Main actions -->
@@ -70,7 +71,7 @@
 
     <!-- SOS dialog -->
     <string name="sos_confirm_title">Confirm SOS</string>
-    <string name="sos_confirm_message">Are you sure you want to send a help request to all trusted contacts?</string>
+    <string name="sos_confirm_message">Send an SOS and the last saved position to all trusted contacts? FindMe will then try to send an updated position too. If camera permission is granted, it will also send one photo from each camera.</string>
     <string name="sos_send">Send SOS</string>
 
     <!-- Background location dialog -->
@@ -82,13 +83,33 @@
     <string name="no_trusted_contacts">No trusted contacts.</string>
     <string name="location_permission_missing">Location permission is missing.</string>
     <string name="no_location_available">No location available.</string>
-    <string name="sos_sent">SOS sent to trusted contacts.</string>
+    <string name="sos_sent">SOS sent to trusted contacts. Sending the last saved location and requesting a fresh fix.</string>
+    <string name="sos_last_position_only">SOS sent; location permission is needed to request a fresh fix.</string>
     <string name="contact_read_failed">Could not read the selected contact.</string>
     <string name="contact_no_number">The selected contact has no phone number.</string>
     <string name="number_already_listed">This number is already on the list.</string>
     <string name="no_phone_number">No phone number.</string>
     <string name="sms_permission_missing">Missing permission to send SMS.</string>
     <string name="loc_sent_to">Sent ?loc? to %1$s</string>
+    <string name="request_photos">Request front and rear camera photos</string>
+    <string name="photo_request_sent_to">Sent ?photo? request to %1$s</string>
+    <string name="photo_camera_title">Emergency photo capture</string>
+    <string name="photo_camera_description">Enable while FindMe is open to allow authorized requests to take front and rear camera photos with the screen locked. A persistent notification stays visible. Reopen FindMe after a restart or if Android stops the service; images are sent as separate MMS and require carrier support.</string>
+    <string name="photo_camera_toggle">Enable emergency camera standby</string>
+    <string name="photo_camera_enabled">Emergency camera standby is enabled.</string>
+    <string name="photo_camera_permission_missing">Camera permission and notification access are required for emergency photo capture.</string>
+    <string name="photo_camera_start_failed">Could not start emergency camera standby.</string>
+    <string name="photo_camera_channel">Emergency camera standby</string>
+    <string name="photo_camera_notification_title">FindMe emergency camera</string>
+    <string name="photo_camera_notification_starting">Preparing requested emergency photos.</string>
+    <string name="photo_camera_notification_ready">Standby is active for authorized photo requests.</string>
+    <string name="photo_camera_notification_capturing">Taking the requested emergency photos.</string>
+    <string name="photo_camera_not_ready">Photos were not sent: emergency camera standby is not active.</string>
+    <string name="photo_capture_failed">Could not capture or send both emergency photos.</string>
+    <string name="photo_front_caption">Emergency photo — front camera</string>
+    <string name="photo_back_caption">Emergency photo — rear camera</string>
+    <string name="sos_photo_permission_missing">SOS location was sent, but photos were not: camera permission is missing.</string>
+    <string name="sos_photos_unavailable">SOS location was sent, but photos could not be started.</string>
 
     <!-- Permission info banner -->
     <string name="permissions_required_warning">You must grant all permissions requested by the app.</string>

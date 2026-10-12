@@ -21,11 +21,11 @@
     <string name="onboarding_sms_when_body">• Po naciśnięciu SOS FindMe wysyła Twoją lokalizację SMS-em do każdego zaufanego kontaktu.\n• Gdy prosisz o lokalizację kontaktu, FindMe wysyła SMS-em komendę \"?loc?\".\n• Gdy zaufany kontakt wyśle do Ciebie dokładnie komendę \"?loc?\", FindMe odbiera ten SMS w tle i odsyła Twoją lokalizację.\n• Mogą obowiązywać standardowe opłaty operatora za SMS.</string>
 
     <string name="onboarding_emergency_title">Pomoc, gdy nie możesz sięgnąć po telefon</string>
-    <string name="onboarding_emergency_body">Jeśli jesteś niezdolny do działania, nieprzytomny lub nie możesz obsłużyć telefonu, zaufany kontakt może poprosić o Twoją ostatnią znaną lokalizację, wysyłając SMS.\n\nAby odpowiadać na takie prośby przy zablokowanym ekranie, FindMe potrzebuje dostępu do lokalizacji w tle i uruchamia usługę pierwszoplanową z widocznym powiadomieniem. Dzięki temu zaufana osoba może szybko Cię zlokalizować, zamiast czekać na wolną procedurę zewnętrzną.</string>
+    <string name="onboarding_emergency_body">Jeśli jesteś niezdolny do działania, nieprzytomny lub nie możesz obsłużyć telefonu, zaufany kontakt może poprosić o Twoją ostatnią znaną lokalizację, wysyłając SMS.\n\nAby odpowiadać na takie prośby przy zablokowanym ekranie, FindMe potrzebuje dostępu do lokalizacji w tle i uruchamia usługę pierwszoplanową z widocznym powiadomieniem. W Ustawieniach możesz osobno włączyć awaryjne wykonywanie zdjęć; wymaga ono uprawnienia do kamery i osobnego, stałego powiadomienia.</string>
 
     <string name="onboarding_privacy_title">Twoje dane i ważne ograniczenia</string>
-    <string name="onboarding_privacy_body">• Zaufane kontakty i ustawienia są przechowywane wyłącznie na tym urządzeniu. FindMe nie ma konta ani serwera.\n• Twoja lokalizacja jest wysyłana SMS-em tylko do zaufanych kontaktów lub, jeśli ustawisz hasło awaryjne, do nadawcy prawidłowej prośby.\n• SMS nie jest szyfrowany, a jego dostarczenie zależy od operatora.\n• FindMe wymaga zasięgu sieci komórkowej (GSM) i nie zlokalizuje wyłączonego telefonu.\n• FindMe jest narzędziem wspomagającym bezpieczeństwo i nie zastępuje służb ratunkowych.</string>
-    <string name="onboarding_consent_note">Kontynuując, zgadzasz się, że FindMe może wysyłać i odbierać SMS-y oraz używać Twojej lokalizacji, aby udostępniać te funkcje bezpieczeństwa.</string>
+    <string name="onboarding_privacy_body">• Zaufane kontakty i ustawienia są przechowywane wyłącznie na tym urządzeniu. FindMe nie ma konta ani serwera.\n• Twoja lokalizacja jest wysyłana SMS-em tylko do zaufanych kontaktów lub, jeśli ustawisz hasło awaryjne, do nadawcy prawidłowej prośby.\n• Po włączeniu awaryjnego wykonywania zdjęć uprawnione żądania mogą uruchomić obie kamery i wysłać po jednym zdjęciu z każdej. Tryb gotowości kamery sygnalizuje stałe powiadomienie; zdjęcia są wysyłane MMS-em, a ich dostarczenie zależy od operatora.\n• SMS nie jest szyfrowany, a jego dostarczenie zależy od operatora.\n• FindMe wymaga zasięgu sieci komórkowej (GSM) i nie zlokalizuje wyłączonego telefonu.\n• FindMe jest narzędziem wspomagającym bezpieczeństwo i nie zastępuje służb ratunkowych.</string>
+    <string name="onboarding_consent_note">Kontynuując, zgadzasz się, że FindMe może wysyłać i odbierać SMS-y oraz używać Twojej lokalizacji, aby udostępniać te funkcje bezpieczeństwa. Awaryjne wykonywanie zdjęć włącza się osobno w Ustawieniach.</string>
 
     <!-- Nagłówki i opisy ekranów -->
     <string name="main_subtitle">Awaryjna lokalizacja telefonu i osoby</string>
@@ -35,6 +35,7 @@
     <!-- Karta lokalizacji -->
     <string name="last_measurement">OSTATNI POMIAR</string>
     <string name="no_data">brak danych</string>
+    <string name="location_age_seconds">%1$d sekund temu</string>
     <string name="address_placeholder">Adres zostanie pokazany po uzyskaniu lokalizacji</string>
 
     <!-- Główne akcje -->
@@ -70,7 +71,7 @@
 
     <!-- Dialog SOS -->
     <string name="sos_confirm_title">Potwierdź SOS</string>
-    <string name="sos_confirm_message">Czy na pewno wysłać prośbę o pomoc do wszystkich zaufanych kontaktów?</string>
+    <string name="sos_confirm_message">Wysłać SOS i ostatnią zapisaną pozycję do wszystkich zaufanych kontaktów? FindMe spróbuje później wysłać też aktualną. Jeśli przyznano uprawnienie do kamery, wyśle również po jednym zdjęciu z obu kamer.</string>
     <string name="sos_send">Wyślij SOS</string>
 
     <!-- Dialog lokalizacji w tle -->
@@ -82,13 +83,33 @@
     <string name="no_trusted_contacts">Brak zaufanych kontaktów.</string>
     <string name="location_permission_missing">Brak uprawnienia do lokalizacji.</string>
     <string name="no_location_available">Brak dostępnej lokalizacji.</string>
-    <string name="sos_sent">Wysłano SOS do zaufanych kontaktów.</string>
+    <string name="sos_sent">Wysłano SOS do zaufanych kontaktów. Wysyłam ostatnią zapisaną pozycję i pobieram aktualną.</string>
+    <string name="sos_last_position_only">Wysłano SOS; pobranie aktualnej pozycji wymaga uprawnienia do lokalizacji.</string>
     <string name="contact_read_failed">Nie udało się odczytać wybranego kontaktu.</string>
     <string name="contact_no_number">Wybrany kontakt nie ma numeru telefonu.</string>
     <string name="number_already_listed">Ten numer jest już na liście.</string>
     <string name="no_phone_number">Brak numeru telefonu.</string>
     <string name="sms_permission_missing">Brak uprawnienia do wysyłania SMS-ów.</string>
     <string name="loc_sent_to">Wysłano ?loc? do %1$s</string>
+    <string name="request_photos">Poproś o zdjęcia z przedniej i tylnej kamery</string>
+    <string name="photo_request_sent_to">Wysłano żądanie ?photo? do %1$s</string>
+    <string name="photo_camera_title">Awaryjne wykonywanie zdjęć</string>
+    <string name="photo_camera_description">Włącz, gdy FindMe jest otwarte, aby uprawnione żądania mogły wykonać zdjęcia przednią i tylną kamerą przy zablokowanym ekranie. Stałe powiadomienie pozostanie widoczne. Po restarcie telefonu lub zatrzymaniu usługi przez Androida otwórz ponownie FindMe; zdjęcia są wysyłane jako osobne MMS-y i wymagają obsługi operatora.</string>
+    <string name="photo_camera_toggle">Włącz gotowość kamery awaryjnej</string>
+    <string name="photo_camera_enabled">Włączono gotowość kamery awaryjnej.</string>
+    <string name="photo_camera_permission_missing">Awaryjne wykonywanie zdjęć wymaga uprawnienia do kamery i włączonych powiadomień.</string>
+    <string name="photo_camera_start_failed">Nie udało się uruchomić gotowości kamery awaryjnej.</string>
+    <string name="photo_camera_channel">Gotowość kamery awaryjnej</string>
+    <string name="photo_camera_notification_title">Awaryjna kamera FindMe</string>
+    <string name="photo_camera_notification_starting">Przygotowywanie żądanych zdjęć awaryjnych.</string>
+    <string name="photo_camera_notification_ready">Gotowość jest aktywna dla uprawnionych żądań zdjęć.</string>
+    <string name="photo_camera_notification_capturing">Wykonywanie żądanych zdjęć awaryjnych.</string>
+    <string name="photo_camera_not_ready">Nie wysłano zdjęć: tryb gotowości kamery awaryjnej nie jest aktywny.</string>
+    <string name="photo_capture_failed">Nie udało się wykonać lub wysłać obu zdjęć awaryjnych.</string>
+    <string name="photo_front_caption">Zdjęcie awaryjne — przednia kamera</string>
+    <string name="photo_back_caption">Zdjęcie awaryjne — tylna kamera</string>
+    <string name="sos_photo_permission_missing">Wysłano lokalizację SOS, ale nie zdjęcia: brakuje uprawnienia do kamery.</string>
+    <string name="sos_photos_unavailable">Wysłano lokalizację SOS, ale nie udało się uruchomić zdjęć.</string>
 
     <!-- Baner informacji o uprawnieniach -->
     <string name="permissions_required_warning">Musisz przyznać wszystkie uprawnienia wymagane przez aplikację.</string>

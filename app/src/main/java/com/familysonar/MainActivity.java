@@ -3,6 +3,7 @@ package com.familysonar;
 import static android.Manifest.permission.ACCESS_BACKGROUND_LOCATION;
 import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
 import static android.Manifest.permission.ACCESS_FINE_LOCATION;
+import static android.Manifest.permission.CAMERA;
 import static android.Manifest.permission.FOREGROUND_SERVICE;
 import static android.Manifest.permission.FOREGROUND_SERVICE_LOCATION;
 import static android.Manifest.permission.INTERNET;
@@ -28,14 +29,12 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.location.Address;
 import android.location.Geocoder;
-import android.location.Location;
 import android.location.LocationProvider;
 import android.media.Image;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.telephony.SmsManager;
 import android.telephony.PhoneNumberUtils;
 import android.text.InputType;
 import android.util.Log;
@@ -58,9 +57,6 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.gms.location.FusedLocationProviderClient;
-import com.google.android.gms.location.LocationServices;
-import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -69,7 +65,6 @@ import org.w3c.dom.Text;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -111,9 +106,8 @@ public class MainActivity extends AppCompatActivity {
     LocationBroadcastReceiver locationBroadcastReceiver = null;
     String lastLocationAddress = "";
     String lastLocation = "";
-    long lastLocationTime = System.currentTimeMillis();
+    long lastLocationTime = -1L;
     Timer timerGui = null;
-
     private final ActivityResultLauncher<Intent> contactPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() != RESULT_OK || result.getData() == null
@@ -321,32 +315,40 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.no_trusted_contacts, Toast.LENGTH_LONG).show();
             return;
         }
-        if (ContextCompat.checkSelfPermission(this, ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
-                && ContextCompat.checkSelfPermission(this, ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, R.string.location_permission_missing, Toast.LENGTH_LONG).show();
+        boolean includePhotos = ContextCompat.checkSelfPermission(this, CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+        if (!includePhotos) {
+            Toast.makeText(this, R.string.sos_photo_permission_missing, Toast.LENGTH_LONG).show();
+        }
+        sendSosMessages(includePhotos);
+    }
+
+    private void sendSosMessages(boolean includePhotos) {
+        if (ContextCompat.checkSelfPermission(this, SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, R.string.sms_permission_missing, Toast.LENGTH_LONG).show();
             return;
         }
-
-        FusedLocationProviderClient fusedLocationClient =
-                LocationServices.getFusedLocationProviderClient(this);
-        fusedLocationClient.getLastLocation().addOnSuccessListener(location -> {
-            if (location == null) {
-                Toast.makeText(this, R.string.no_location_available, Toast.LENGTH_LONG).show();
-                return;
+        ArrayList<String> recipients = new ArrayList<>();
+        for (Contact contact : _configData.getContactList()) {
+            if (contact.getPhone() != null && !contact.getPhone().trim().isEmpty()) {
+                recipients.add(contact.getPhone().trim());
             }
-            String smsMessage = String.format(
-                    Locale.US,
-                    "!!! S.O.S !!! Potrzebuję twojej pomocy, moja lokalizacja to: [%f;%f]",
-                    location.getLatitude(),
-                    location.getLongitude())
-                    .replace(",", ".")
-                    .replace(";", ",");
-            for (Contact contact : _configData.getContactList()) {
-                SmsManager.getDefault().sendTextMessage(
-                        contact.getPhone(), null, smsMessage, null, null);
-            }
-            Toast.makeText(this, R.string.sos_sent, Toast.LENGTH_LONG).show();
-        });
+        }
+        if (includePhotos && !PhotoCaptureService.requestCaptureFromUi(this, recipients)) {
+            Toast.makeText(this, R.string.sos_photos_unavailable, Toast.LENGTH_LONG).show();
+        }
+        if (!LocationService.hasLocationPermission(this)) {
+            LocationService.sendLastSosPosition(this, recipients);
+            Toast.makeText(this, R.string.sos_last_position_only, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent locationIntent = new Intent(this, LocationService.class)
+                .setAction(LocationService.ACTION_REQUEST_LOCATION_FOR_SOS)
+                .putStringArrayListExtra(
+                        LocationService.EXTRA_LOCATION_DESTINATIONS,
+                        recipients);
+        ContextCompat.startForegroundService(this, locationIntent);
+        Toast.makeText(this, R.string.sos_sent, Toast.LENGTH_LONG).show();
     }
 
 
@@ -547,6 +549,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onStart() {
+        super.onStart();
         //Register BroadcastReceiver
         //to receive event from our service
 
@@ -559,40 +562,17 @@ public class MainActivity extends AppCompatActivity {
                 intentFilter,
                 ContextCompat.RECEIVER_NOT_EXPORTED);
 
+        refreshLocationDisplay();
 
         //prepare new timertask for gui refreshing
         timerGui = new Timer();
         timerGui.schedule(new TimerTask() {
             @Override
             public void run() {
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (LocationService.isRunning){
-                            lastLocation=LocationService.currentLocationString;
-                            lastLocationAddress=LocationService.currentLocationAddress;
-                            lastLocationTime = LocationService.currentLocationTime;
-                        }
-                        TextView locationTimeoutView = findViewById(R.id.locationTimeout);
-                        int elapsedTime = (int) ((System.currentTimeMillis() - lastLocationTime) / 1000);
-                        locationTimeoutView.setText(String.format("%d sekund temu", elapsedTime));
-                        TextView coordinates = findViewById(R.id.locationInfo);
-                        TextView address = findViewById(R.id.loationAddress);
-                        //coordinates.setText(lastLocation);
-                        //address.setText(lastLocationAddress);
-
-                        //lastLocationTime = LocationService.currentLocationTime;
-                        //coordinates.setText(LocationService.currentLocationString);
-                        //address.setText(LocationService.currentLocationAddress);
-
-                    }
-                });
-
-
+                runOnUiThread(MainActivity.this::refreshLocationDisplay);
             }
         }, 0, 30_000);
-
-        super.onStart();
+        PhotoCaptureService.resumeArmed(this);
     }
 
     @Override
@@ -618,18 +598,53 @@ public class MainActivity extends AppCompatActivity {
         public void onReceive(Context context, Intent intent) {
             switch (intent.getAction()) {
                 case LocationService.LOCATION_ACTION:
-                    TextView locView = findViewById(R.id.locationInfo);
-                    lastLocation = intent.getStringExtra("location");
-                    locView.setText(lastLocation);
-
-                    TextView addressView = findViewById(R.id.loationAddress);
-                    lastLocationAddress = intent.getStringExtra("address");
-                    addressView.setText(lastLocationAddress);
-
-                    lastLocationTime = intent.getLongExtra("time", System.currentTimeMillis());
+                    String location = intent.getStringExtra("location");
+                    lastLocation = location == null ? "" : location;
+                    String address = intent.getStringExtra("address");
+                    lastLocationAddress = address == null ? "" : address;
+                    lastLocationTime = intent.getLongExtra("time", -1L);
+                    renderLocationDisplay();
                     break;
 
             }
         }
+    }
+
+    private void refreshLocationDisplay() {
+        LocationService.LocationSnapshot snapshot = LocationService.getLastKnownLocation(this);
+        if (snapshot == null) {
+            lastLocation = "";
+            lastLocationAddress = "";
+            lastLocationTime = -1L;
+        } else {
+            lastLocation = snapshot.coordinates;
+            lastLocationAddress = snapshot.address;
+            lastLocationTime = snapshot.time;
+        }
+        renderLocationDisplay();
+    }
+
+    private void renderLocationDisplay() {
+        TextView coordinates = findViewById(R.id.locationInfo);
+        if (lastLocation.isEmpty()) {
+            coordinates.setText(R.string.no_data);
+        } else {
+            coordinates.setText(lastLocation);
+        }
+
+        TextView address = findViewById(R.id.loationAddress);
+        if (lastLocationAddress.isEmpty()) {
+            address.setText(R.string.address_placeholder);
+        } else {
+            address.setText(lastLocationAddress);
+        }
+
+        TextView age = findViewById(R.id.locationTimeout);
+        if (lastLocationTime <= 0L) {
+            age.setText(R.string.no_data);
+            return;
+        }
+        long elapsedSeconds = Math.max(0L, (System.currentTimeMillis() - lastLocationTime) / 1000L);
+        age.setText(getString(R.string.location_age_seconds, elapsedSeconds));
     }
 }

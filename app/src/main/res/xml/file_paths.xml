@@ -3,4 +3,7 @@
     <cache-path
         name="mms_outgoing"
         path="mms/" />
+    <cache-path
+        name="captured_photos"
+        path="photos/" />
 </paths>
