@@ -90,15 +90,15 @@ The repository contains one `app` module. The main screen is implemented directl
 
 | Module | Role |
 | --- | --- |
-| [`MainActivity`](app/src/main/java/com/familysonar/MainActivity.java) | Initializes the UI, loads contacts, manages runtime permissions, handles contact changes, opens battery settings, refreshes displayed location data, and sends SOS messages. |
-| [`OnboardingActivity`](app/src/main/java/com/familysonar/OnboardingActivity.java) | Shows the first-run bilingual SMS/location information screens and records the user's consent before the permission flow starts. |
-| [`LocationService`](app/src/main/java/com/familysonar/LocationService.java) | Runs as a location foreground service, reads GPS/network updates, maintains the current fix, geocodes the location, notifies the Activity, and sends authorized request responses. |
-| [`PhotoCaptureService`](app/src/main/java/com/familysonar/PhotoCaptureService.java) | Runs only after camera standby is explicitly enabled, captures front and rear images sequentially, and sends them as separate MMS messages. |
-| [`SMSBroadcastReceiver`](app/src/main/java/com/familysonar/SMSBroadcastReceiver.java) | Reads incoming SMS PDUs, authorizes `?photo?` from saved contacts, handles emergency-password location requests, and starts the appropriate service. |
-| [`AlarmReceiverClass`](app/src/main/java/com/familysonar/AlarmReceiverClass.java) | Handles the manual contact-list request, sends a `START` message, and returns the last or next available location coordinate. |
-| [`ContactsAdapter`](app/src/main/java/com/familysonar/ContactsAdapter.java) | Binds saved phone numbers to the `RecyclerView` and exposes per-contact location and photo request actions. |
-| [`ConfigData`](app/src/main/java/com/familysonar/ConfigData.java) | Stores `ContactList` in the app's private files directory as `configdata.dat`. |
-| [`JobService`](app/src/main/java/com/familysonar/JobService.java) | Contains an alternate cell-information SMS response path; the active SMS receiver starts `LocationService` instead of scheduling this job. |
+| [`MainActivity`](app/src/main/java/com/cretorix/findme/MainActivity.java) | Initializes the UI, loads contacts, manages runtime permissions, handles contact changes, opens battery settings, refreshes displayed location data, and sends SOS messages. |
+| [`OnboardingActivity`](app/src/main/java/com/cretorix/findme/OnboardingActivity.java) | Shows the first-run bilingual SMS/location information screens and records the user's consent before the permission flow starts. |
+| [`LocationService`](app/src/main/java/com/cretorix/findme/LocationService.java) | Runs as a location foreground service, reads GPS/network updates, maintains the current fix, geocodes the location, notifies the Activity, and sends authorized request responses. |
+| [`PhotoCaptureService`](app/src/main/java/com/cretorix/findme/PhotoCaptureService.java) | Runs only after camera standby is explicitly enabled, captures front and rear images sequentially, and sends them as separate MMS messages. |
+| [`SMSBroadcastReceiver`](app/src/main/java/com/cretorix/findme/SMSBroadcastReceiver.java) | Reads incoming SMS PDUs, authorizes `?photo?` from saved contacts, handles emergency-password location requests, and starts the appropriate service. |
+| [`AlarmReceiverClass`](app/src/main/java/com/cretorix/findme/AlarmReceiverClass.java) | Handles the manual contact-list request, sends a `START` message, and returns the last or next available location coordinate. |
+| [`ContactsAdapter`](app/src/main/java/com/cretorix/findme/ContactsAdapter.java) | Binds saved phone numbers to the `RecyclerView` and exposes per-contact location and photo request actions. |
+| [`ConfigData`](app/src/main/java/com/cretorix/findme/ConfigData.java) | Stores `ContactList` in the app's private files directory as `configdata.dat`. |
+| [`JobService`](app/src/main/java/com/cretorix/findme/JobService.java) | Contains an alternate cell-information SMS response path; the active SMS receiver starts `LocationService` instead of scheduling this job. |
 
 `BootCompleteReceiverClass` is registered in the manifest and starts the low-power location service after boot when the required permissions are available. The service keeps a persistent last-location cache so an authorized `?loc?` request can receive an immediate response even before a fresh fix is obtained.
 
@@ -258,7 +258,7 @@ The release build currently uses the debug signing configuration and has code sh
 ```powershell
 .\gradlew.bat assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell monkey -p com.familysonar 1
+adb shell monkey -p com.cretorix.findme 1
 ```
 
 On first launch, grant the requested SMS, foreground/background location, and notification permissions. Use the in-app battery settings shortcut when the device restricts background work.
@@ -285,8 +285,8 @@ On first launch, grant the requested SMS, foreground/background location, and no
 
 The repository contains two example tests:
 
-- [`ExampleUnitTest`](app/src/test/java/com/familysonar/ExampleUnitTest.java) verifies a basic local JUnit assertion.
-- [`ExampleInstrumentedTest`](app/src/androidTest/java/com/familysonar/ExampleInstrumentedTest.java) verifies the application package name on an Android device.
+- [`ExampleUnitTest`](app/src/test/java/com/cretorix/findme/ExampleUnitTest.java) verifies a basic local JUnit assertion.
+- [`ExampleInstrumentedTest`](app/src/androidTest/java/com/cretorix/findme/ExampleInstrumentedTest.java) verifies the application package name on an Android device.
 
 Run the local unit-test task with:
 
@@ -301,7 +301,7 @@ Feature-specific tests for permissions, SMS reception, location providers, geoco
 ```text
 FamilySonar/
 ├── app/
-│   ├── src/main/java/com/familysonar/
+│   ├── src/main/java/com/cretorix/findme/
 │   │   ├── MainActivity.java
 │   │   ├── LocationService.java
 │   │   ├── SMSBroadcastReceiver.java
