@@ -65,6 +65,10 @@ public class SMSBroadcastReceiver extends BroadcastReceiver {
             if (TechnicalLocationSms.isTechnical(command)) {
                 if (isTrustedContact(from, config)
                         && LocationInboxStore.saveIncoming(context, from, command)) {
+                    TechnicalLocationSms.Data location = TechnicalLocationSms.parse(command);
+                    if (location != null) {
+                        LocationHistoryStore.saveIncoming(context, from, location);
+                    }
                     MapNotifier.notifyLocationReceived(context, from, command);
                 }
                 return;

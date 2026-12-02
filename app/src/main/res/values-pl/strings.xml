@@ -24,18 +24,30 @@
     <string name="onboarding_emergency_body">Jeśli jesteś niezdolny do działania, nieprzytomny lub nie możesz obsłużyć telefonu, zaufany kontakt może poprosić o Twoją ostatnią znaną lokalizację, wysyłając SMS.\n\nAby odpowiadać na takie prośby przy zablokowanym ekranie, FindMe potrzebuje dostępu do lokalizacji w tle i uruchamia usługę pierwszoplanową z widocznym powiadomieniem. W Ustawieniach możesz osobno włączyć awaryjne wykonywanie zdjęć; wymaga ono uprawnienia do kamery i osobnego, stałego powiadomienia.</string>
 
     <string name="onboarding_privacy_title">Twoje dane i ważne ograniczenia</string>
-    <string name="onboarding_privacy_body">• Zaufane kontakty i ustawienia są przechowywane wyłącznie na tym urządzeniu. FindMe nie ma konta ani serwera.\n• Twoja lokalizacja jest wysyłana SMS-em tylko do zaufanych kontaktów lub, jeśli ustawisz hasło awaryjne, do nadawcy prawidłowej prośby.\n• Po włączeniu awaryjnego wykonywania zdjęć uprawnione żądania mogą uruchomić obie kamery i wysłać po jednym zdjęciu z każdej. Tryb gotowości kamery sygnalizuje stałe powiadomienie; zdjęcia są wysyłane MMS-em, a ich dostarczenie zależy od operatora.\n• SMS nie jest szyfrowany, a jego dostarczenie zależy od operatora.\n• FindMe wymaga zasięgu sieci komórkowej (GSM) i nie zlokalizuje wyłączonego telefonu.\n• FindMe jest narzędziem wspomagającym bezpieczeństwo i nie zastępuje służb ratunkowych.</string>
+    <string name="onboarding_privacy_body">• Zaufane kontakty i ustawienia są przechowywane wyłącznie na tym urządzeniu. FindMe nie ma konta ani serwera.\n• Maksymalnie pięć lokalizacji udostępnionych przez każdy zaufany kontakt jest przechowywanych osobno na tym urządzeniu.\n• Twoja lokalizacja jest wysyłana SMS-em tylko do zaufanych kontaktów lub, jeśli ustawisz hasło awaryjne, do nadawcy prawidłowej prośby.\n• Po włączeniu awaryjnego wykonywania zdjęć uprawnione żądania mogą uruchomić obie kamery i wysłać po jednym zdjęciu z każdej. Tryb gotowości kamery sygnalizuje stałe powiadomienie; zdjęcia są wysyłane MMS-em, a ich dostarczenie zależy od operatora.\n• SMS nie jest szyfrowany, a jego dostarczenie zależy od operatora.\n• FindMe wymaga zasięgu sieci komórkowej (GSM) i nie zlokalizuje wyłączonego telefonu.\n• FindMe jest narzędziem wspomagającym bezpieczeństwo i nie zastępuje służb ratunkowych.</string>
     <string name="onboarding_consent_note">Kontynuując, zgadzasz się, że FindMe może wysyłać i odbierać SMS-y oraz używać Twojej lokalizacji, aby udostępniać te funkcje bezpieczeństwa. Awaryjne wykonywanie zdjęć włącza się osobno w Ustawieniach.</string>
 
     <!-- Nagłówki i opisy ekranów -->
     <string name="main_subtitle">Awaryjna lokalizacja telefonu i osoby</string>
     <string name="settings_title">Ustawienia</string>
     <string name="settings_subtitle">Zarządzaj baterią, uprawnieniami i ochroną</string>
+    <string name="app_version">Wersja aplikacji %1$s</string>
 
     <!-- Karta lokalizacji -->
     <string name="last_measurement">OSTATNI POMIAR</string>
     <string name="no_data">brak danych</string>
     <string name="location_age_seconds">%1$d sekund temu</string>
+    <string name="location_date_time">Ostatnia lokalizacja: %1$s</string>
+    <string name="location_history">Historia lokalizacji</string>
+    <string name="location_history_hint">Każdy zaufany kontakt ma osobną historię maksymalnie pięciu udostępnionych lokalizacji. Dotknij lokalizacji, aby zobaczyć ją na mapie i wyznaczyć trasę.</string>
+    <string name="location_history_empty">Brak zapisanych lokalizacji.</string>
+    <string name="location_history_no_contacts">Dodaj zaufane kontakty, aby prowadzić osobną historię lokalizacji dla każdego z nich.</string>
+    <string name="location_history_contact_empty">Ten kontakt nie udostępnił jeszcze lokalizacji.</string>
+    <string name="location_history_open_location">Otwórz na mapie lokalizację z %1$s</string>
+    <string name="location_history_details">%1$s\n%2$s</string>
+    <string name="map_history_location">Zapisana lokalizacja</string>
+    <string name="route_to_location">Wyznacz trasę</string>
+    <string name="route_app_unavailable">Brak aplikacji mapowej do wyznaczenia trasy.</string>
     <string name="address_placeholder">Adres zostanie pokazany po uzyskaniu lokalizacji</string>
 
     <!-- Główne akcje -->

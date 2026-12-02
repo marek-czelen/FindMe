@@ -24,18 +24,30 @@
     <string name="onboarding_emergency_body">If you are incapacitated, unconscious, or cannot use your phone, a trusted contact can request your last known location by sending an SMS.\n\nTo answer these requests while the screen is locked, FindMe needs background location access and runs a foreground service with a visible notification. You can separately enable emergency photo capture in Settings; it requires camera permission and its own persistent notification.</string>
 
     <string name="onboarding_privacy_title">Your data and important limits</string>
-    <string name="onboarding_privacy_body">• Trusted contacts and settings are stored only on this device. FindMe has no account and no server.\n• Your location is sent by SMS only to trusted contacts, or, if you set an emergency password, to the sender of a valid request.\n• If you enable emergency photo capture, authorized requests can take and send one photo from each camera. Camera standby is shown by a persistent notification; photos are sent as MMS and delivery depends on your carrier.\n• SMS is not encrypted and delivery depends on your carrier.\n• FindMe needs a mobile (GSM) signal and cannot locate a phone that is switched off.\n• FindMe is a safety aid and does not replace emergency services.</string>
+    <string name="onboarding_privacy_body">• Trusted contacts and settings are stored only on this device. FindMe has no account and no server.\n• Up to five locations shared by each trusted contact are saved separately on this device.\n• Your location is sent by SMS only to trusted contacts, or, if you set an emergency password, to the sender of a valid request.\n• If you enable emergency photo capture, authorized requests can take and send one photo from each camera. Camera standby is shown by a persistent notification; photos are sent as MMS and delivery depends on your carrier.\n• SMS is not encrypted and delivery depends on your carrier.\n• FindMe needs a mobile (GSM) signal and cannot locate a phone that is switched off.\n• FindMe is a safety aid and does not replace emergency services.</string>
     <string name="onboarding_consent_note">By continuing, you agree that FindMe may send and receive SMS and use your location to provide these safety features. Emergency photo capture is separately enabled in Settings.</string>
 
     <!-- Screen headers and descriptions -->
     <string name="main_subtitle">Emergency phone &amp; person location</string>
     <string name="settings_title">Settings</string>
     <string name="settings_subtitle">Manage battery, permissions and protection</string>
+    <string name="app_version">App version %1$s</string>
 
     <!-- Location card -->
     <string name="last_measurement">LAST MEASUREMENT</string>
     <string name="no_data">no data</string>
     <string name="location_age_seconds">%1$d s ago</string>
+    <string name="location_date_time">Last location: %1$s</string>
+    <string name="location_history">Location history</string>
+    <string name="location_history_hint">Each trusted contact has a separate history of up to five locations they shared. Tap a location to view it on the map and get directions.</string>
+    <string name="location_history_empty">No saved locations yet.</string>
+    <string name="location_history_no_contacts">Add trusted contacts to keep a separate location history for each one.</string>
+    <string name="location_history_contact_empty">No locations shared by this contact yet.</string>
+    <string name="location_history_open_location">Open location from %1$s on map</string>
+    <string name="location_history_details">%1$s\n%2$s</string>
+    <string name="map_history_location">Saved location</string>
+    <string name="route_to_location">Get directions</string>
+    <string name="route_app_unavailable">No maps app is available to show directions.</string>
     <string name="address_placeholder">The address will appear once the location is available</string>
 
     <!-- Main actions -->

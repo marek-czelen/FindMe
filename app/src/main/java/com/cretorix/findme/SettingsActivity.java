@@ -181,6 +181,14 @@ public class SettingsActivity extends AppCompatActivity {
         ViewCompat.requestApplyInsets(settingsRoot);
 
         findViewById(R.id.backButton).setOnClickListener(view -> finish());
+        try {
+            String versionName = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+            ((TextView) findViewById(R.id.appVersion))
+                    .setText(getString(R.string.app_version, versionName));
+        } catch (PackageManager.NameNotFoundException exception) {
+            throw new IllegalStateException("Could not read the installed app version", exception);
+        }
 
         Button checkPermissionButton = findViewById(R.id.permissionButton);
         checkPermissionButton.setOnClickListener(new View.OnClickListener() {

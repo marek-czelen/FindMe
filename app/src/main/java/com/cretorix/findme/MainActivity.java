@@ -134,6 +134,9 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        findViewById(R.id.locationHistoryButton).setOnClickListener(view ->
+                startActivity(new Intent(MainActivity.this, LocationHistoryActivity.class)));
+
         View mainLayout = findViewById(R.id.mainLayout);
         int mainLayoutTopPadding = mainLayout.getPaddingTop();
         ViewCompat.setOnApplyWindowInsetsListener(mainLayout, (view, insets) -> {
@@ -667,10 +670,17 @@ public class MainActivity extends AppCompatActivity {
 
         TextView age = findViewById(R.id.locationTimeout);
         if (lastLocationTime <= 0L) {
+            findViewById(R.id.locationDateTime).setVisibility(View.GONE);
             age.setText(R.string.no_data);
             return;
         }
+        TextView dateTime = findViewById(R.id.locationDateTime);
+        dateTime.setVisibility(View.VISIBLE);
+        dateTime.setText(getString(R.string.location_date_time,
+                new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale.getDefault())
+                        .format(new java.util.Date(lastLocationTime))));
         long elapsedSeconds = Math.max(0L, (System.currentTimeMillis() - lastLocationTime) / 1000L);
         age.setText(getString(R.string.location_age_seconds, elapsedSeconds));
     }
+
 }

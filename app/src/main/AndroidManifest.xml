@@ -110,6 +110,10 @@
             android:exported="false"
             android:theme="@style/Theme.FindMe" />
         <activity
+            android:name=".LocationHistoryActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FindMe" />
+        <activity
             android:name=".MapActivity"
             android:exported="false"
             android:theme="@style/Theme.FindMe" />

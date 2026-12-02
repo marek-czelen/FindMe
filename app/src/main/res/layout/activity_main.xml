@@ -132,6 +132,27 @@
                     android:text="@string/address_placeholder"
                     android:textColor="@color/safe_muted"
                     android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/locationDateTime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/safe_muted"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/locationHistoryButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:minHeight="44dp"
+                    android:text="@string/location_history"
+                    android:textAllCaps="false"
+                    app:cornerRadius="14dp" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
